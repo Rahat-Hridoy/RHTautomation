@@ -1,0 +1,21 @@
+{
+  "name": "rht-mqtt-test",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Phase 1 MQTT test tooling for RHT Automation ESP8266 device",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "listen": "node src/listen.js",
+    "relay": "node src/relay.js",
+    "cfg": "node src/cfg.js",
+    "mute": "node src/mute.js",
+    "scenario": "node src/scenario.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "mqtt": "^5.10.4"
+  }
+}

@@ -1,0 +1,28 @@
+# RHT Automation — Project Roadmap
+
+## Phase 1: Device Firmware Bring-up & Test Tooling — **IN PROGRESS**
+- ESP8266 NodeMCU firmware (PlatformIO / Arduino) with local safety logic (motor guard, MQ-5 gas alarm + buzzer mute + LittleFS threshold persistence).
+- HiveMQ Cloud TLS MQTT contract (`cmd`, `cfg`, `state`, `telemetry`, `event`, `status` LWT).
+- Node.js CLI test suite (`tools/mqtt-test`) and full bench verification (`docs/TEST_PLAN.md`).
+- *Gate:* Phase 1 must pass its full bench test plan before Phase 2 starts.
+
+---
+
+## Phase 2: Backend & Database — **NOT STARTED**
+- Supabase Postgres schema + Row-Level Security (RLS) + Auth + Realtime.
+- NestJS backend: MQTT bridge to HiveMQ Cloud, device claiming with product key, REST/command API, and push notification dispatch.
+
+## Phase 3: Mobile Application — **NOT STARTED**
+- React Native (Expo) mobile app with real-time device status, relay controls, emergency gas alerts, and EAS Build APK distribution.
+
+## Phase 4: Provisioning, Security & Fleet Readiness — **NOT STARTED**
+- SoftAP WiFi provisioning flow.
+- Per-device MQTT credentials and broker ACLs.
+- Strict TLS CA certificate validation with NTP time sync (`MQTT_TLS_INSECURE = false`).
+- Over-the-Air (OTA) firmware updates.
+
+## Phase 5: Custom Hardware & Enclosure — **NOT STARTED**
+- Custom PCB design with proper high-voltage / low-voltage creepage and clearance isolation, onboard regulated PSU, and protective enclosure.
+
+## Phase 6: Field Pilot — **NOT STARTED**
+- Real-world pilot deployment, reliability monitoring, and safety validation.

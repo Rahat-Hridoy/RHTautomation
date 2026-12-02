@@ -1,0 +1,22 @@
+# Secrets and local environment files (NEVER commit real credentials)
+firmware/include/secrets.h
+**/secrets.h
+tools/mqtt-test/.env
+.env
+.env.*
+!.env.example
+
+# PlatformIO build artifacts
+firmware/.pio/
+.pio/
+
+# Node.js dependencies
+tools/mqtt-test/node_modules/
+node_modules/
+
+# Logs and OS/editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/.browse*
+.vscode/ipch/
