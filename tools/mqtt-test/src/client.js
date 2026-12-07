@@ -59,7 +59,7 @@ export function connectTester(cfg) {
       username: cfg.username,
       password: cfg.password,
       clean: true,
-      connectTimeout: 10000,
+      connectTimeout: 30000,
       reconnectPeriod: 3000,
     });
 

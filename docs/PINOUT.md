@@ -1,63 +1,98 @@
-# RHT Automation — Hardware Pinout & Wiring Guide (Phase 1)
+# RHT Automation — হার্ডওয়্যার পিনআউট ও ওয়্যারিং গাইড (Phase 1)
 
-Target Board: **NodeMCU v1.0 (ESP-12E)** (`nodemcuv2` in PlatformIO).
-All pin definitions live in [pins.h](../firmware/include/pins.h). Raw `D*` pin names are never used outside `pins.h`.
+টার্গেট বোর্ড: **NodeMCU v1.0 (ESP-12E)** (PlatformIO-তে `nodemcuv2`)।  
+সব পিনের মূল কোড [pins.h](../firmware/include/pins.h) ফাইলে রাখা হয়েছে। `pins.h`-এর বাইরে কোডের আর কোথাও সরাসরি `D*` পিন নম্বর ব্যবহার করা হয়নি।
 
-## 1. Pin Assignment Table
+---
 
-| Firmware Symbol | NodeMCU Pin | ESP8266 GPIO | Connected Module | Active / Notes |
+## ১. পিন কানেকশন টেবিল (Pin Assignment Table)
+
+| ফার্মওয়্যার সিম্বল | NodeMCU পিন | ESP8266 GPIO | কোন মডিউল লাগবে | অ্যাক্টিভ লেভেল ও নোট |
 |---|---|---|---|---|
-| `PIN_RELAY_1` | `D0` | `GPIO16` | 4-Ch Relay IN1 | Active LOW (`RELAY_ACTIVE_LOW=true`). No interrupts/PWM on GPIO16; plain digital ON/OFF only. |
-| `PIN_RELAY_2` | `D1` | `GPIO5` | 4-Ch Relay IN2 | Active LOW. Free of boot-strapping constraints. |
-| `PIN_RELAY_3` | `D2` | `GPIO4` | 4-Ch Relay IN3 (**Motor**) | Active LOW (`MOTOR_RELAY_INDEX = 2`). Protected by `motor_guard`. |
-| `PIN_RELAY_4` | `D6` | `GPIO12` | 4-Ch Relay IN4 | Active LOW. Normal GPIO, free of boot-strapping constraints. |
-| `PIN_BUZZER` | `D5` | `GPIO14` | Active Buzzer | Default `BUZZER_ACTIVE_LEVEL = HIGH`. Intermittent alarm pattern. |
-| `PIN_WATER_SENSOR` | `D7` | `GPIO13` | Contactless Water Sensor | Single-point FULL / NOT FULL (`WATER_FULL_LEVEL = HIGH` default). |
-| `PIN_GAS_SENSOR` | `A0` | `ADC0` | MQ-5 Gas Sensor (`AOUT`) | Analog 0–3.3V max (via voltage divider). |
-| `PIN_STATUS_LED` | `LED_BUILTIN` | `GPIO2` (`D4`) | Onboard Blue LED | Active LOW. Fast blink = offline; slow blink = MQTT connected. |
+| `PIN_RELAY_1` | `D0` | `GPIO16` | ৪-চ্যানেল রিলে `IN1` | Active LOW (`RELAY_ACTIVE_LOW=true`)। GPIO16-তে Interrupt/PWM নেই; শুধু সাধারণ ON/OFF। |
+| `PIN_RELAY_2` | `D1` | `GPIO5` | ৪-চ্যানেল রিলে `IN2` | Active LOW। বুট-স্ট্র্যাপিং ঝামেলা মুক্ত। |
+| `PIN_RELAY_3` | `D2` | `GPIO4` | ৪-চ্যানেল রিলে `IN3` (**মোটর**) | Active LOW (`MOTOR_RELAY_INDEX = 2`)। `motor_guard` দিয়ে সুরক্ষিত। |
+| `PIN_RELAY_4` | `D6` | `GPIO12` | ৪-চ্যানেল রিলে `IN4` | Active LOW। সাধারণ GPIO, বুট-স্ট্র্যাপিং ঝামেলা নেই। |
+| `PIN_BUZZER` | `D5` | `GPIO14` | Active Buzzer (`+` / `SIG`) | ডিফল্ট `BUZZER_ACTIVE_LEVEL = HIGH`। গ্যাস অ্যালার্মে থেমে থেমে বাজে। |
+| `PIN_WATER_SENSOR` | `D7` | `GPIO13` | Contactless Water Sensor (`OUT`) | শুধু `FULL` / `NOT FULL` দেখে (`WATER_FULL_LEVEL = HIGH` ডিফল্ট)। |
+| `PIN_GAS_SENSOR` | `A0` | `ADC0` | MQ-5 গ্যাস সেন্সর (`AOUT`) | অ্যানালগ `0–3.3V` সর্বোচ্চ (**অবশ্যই ভোল্টেজ ডিভাইডার দিয়ে দেবেন**)। |
+| `PIN_STATUS_LED` | `LED_BUILTIN` | `GPIO2` (`D4`) | বোর্ডের নীল LED | Active LOW। দ্রুত ব্লিংক = অফলাইন; ধীরে ব্লিংক = MQTT কানেক্টেড। |
 
-### Reserved Pins (DO NOT assign in Phase 1)
+### রিজার্ভ রাখা পিন (Phase 1-এ কিছুই লাগাবেন না)
 
-| NodeMCU Pin | ESP8266 GPIO | Boot Behavior | Future Use |
+| NodeMCU পিন | ESP8266 GPIO | বুটের সময় আচরণ | ভবিষ্যতের ব্যবহার |
 |---|---|---|---|
-| `D3` | `GPIO0` | Boot-strap pin (**must be HIGH at boot**; LOW enters flash mode) | Factory-reset button to GND |
-| `D8` | `GPIO15` | Boot-strap pin (**must be LOW at boot**) | PIR motion sensor |
+| `D3` | `GPIO0` | বুট-স্ট্র্যাপ পিন (**বুটে অবশ্যই HIGH থাকতে হবে**; LOW হলে ফ্ল্যাশ মোডে ঢোকে) | ফ্যাক্টরি রিসেট বাটন (GND-তে) |
+| `D8` | `GPIO15` | বুট-স্ট্র্যাপ পিন (**বুটে অবশ্যই LOW থাকতে হবে**) | PIR মোশন সেন্সর |
 
-## 2. Boot-Pin & Glitch-Free Relay Notes
+---
 
-- **All four relay pins (`GPIO16`, `GPIO5`, `GPIO4`, `GPIO12`) are free of boot-strapping constraints**, meaning external relay module pull-ups will not prevent the ESP8266 from booting or flashing.
-- In firmware (`relaysInit()` in [relays.cpp](../firmware/src/relays.cpp)), every relay pin is written to its **inactive level (`HIGH` when `RELAY_ACTIVE_LOW=true`) BEFORE `pinMode(..., OUTPUT)`** is called. This prevents momentary relay chatter/clicks at power-on or reset.
-- Verify on the bench that flashing firmware over USB works without disconnecting any sensor or relay wires.
+## ২. ওয়্যারিং চেকলিস্ট (কীভাবে কী লাগাবেন)
 
-## 3. Voltage Divider & 3.3V Logic Level Safety
+* **৫ ভোল্ট পাওয়ার ও কমন গ্রাউন্ড (Common GND):**
+  * আপনার এক্সটার্নাল `5V` পাওয়ার সাপ্লাইয়ের **`+5V`** লাইন দিন: NodeMCU-এর `Vin` (বা `5V`) পিন, ৪-চ্যানেল রিলে মডিউলের `VCC`, MQ-5 সেন্সরের `VCC`, ওয়াটার সেন্সরের `VCC` (যদি ৫ ভোল্ট হয়) এবং বাজারের `VCC`-তে।
+  * **সব মডিউলের `GND` একসাথে সংযুক্ত করুন** (Power Supply `GND` + NodeMCU `GND` + Relay `GND` + MQ-5 `GND` + Water Sensor `GND` + Buzzer `GND`)।
+* **সিগন্যাল তার:**
+  * NodeMCU `D0` -> Relay `IN1`
+  * NodeMCU `D1` -> Relay `IN2`
+  * NodeMCU `D2` -> Relay `IN3` (মোটর চ্যানেল)
+  * NodeMCU `D6` -> Relay `IN4`
+  * NodeMCU `D5` -> Buzzer `I/O` (বা অ্যাক্টিভ ২-পিন বাজার হলে `+` পিন `D5`-এ এবং `-` পিন `GND`-তে)
+  * NodeMCU `D7` -> Water Sensor `OUT` (**আগে ভোল্টেজ মেপে নিশ্চিত হবেন `<= 3.3V`**)
+  * NodeMCU `A0` -> MQ-5 `AOUT` (**ভোল্টেজ ডিভাইডারের মাঝখান থেকে, `<= 3.3V`**)
 
-**ESP8266 GPIOs and NodeMCU `A0` are 3.3V-max (NOT 5V tolerant).**
+---
 
-1. **MQ-5 Gas Sensor (`AOUT` -> `A0`)**:
-   - The MQ-5 heater and sensor run at **5V**, so `AOUT` can rise toward **5V** in high gas concentrations.
-   - Use a resistive voltage divider (for example `R1 = 10 kOhm` from `AOUT` to `A0`, and `R2 = 20 kOhm` from `A0` to `GND`) so 5.0V scales down to `5.0 * (20 / 30) = 3.33V` (or `10 kOhm` + `18 kOhm` for `3.21V` max safety margin).
-   - **Measure the divided output with a multimeter before connecting `A0`!**
-2. **Contactless Water Level Sensor (`OUT` -> `D7 / GPIO13`)**:
-   - Many contactless water sensors operate at 5V and output 5V when triggered.
-   - Check your sensor datasheet and **measure its output voltage with a multimeter first**. If it outputs 5V, insert a voltage divider (e.g., `10 kOhm` + `18 kOhm`) or logic level shifter before `D7`.
-   - Also verify polarity (`WATER_FULL_LEVEL = HIGH` vs `LOW` in [config.h](../firmware/include/config.h)).
+## ৩. বুট-পিন ও গ্লিচ-ফ্রি রিলে নোট
 
-## 4. Power Budget & Decoupling
+* **চারটি রিলে পিনই (`GPIO16`, `GPIO5`, `GPIO4`, `GPIO12`) বুট-স্ট্র্যাপিং সমস্যা থেকে মুক্ত**, তাই রিলে বোর্ড লাগানো অবস্থাতেও NodeMCU স্বাভাবিকভাবে বুট ও কোড আপলোড হবে।
+* ফার্মওয়্যারের `relaysInit()` ([relays.cpp](../firmware/src/relays.cpp))-এ `pinMode(..., OUTPUT)` চালানোর **আগেই** সব রিলে পিনে ইনঅ্যাক্টিভ লেভেল (`RELAY_ACTIVE_LOW=true` হলে `HIGH`) লিখে দেওয়া হয়েছে। এর ফলে পাওয়ার অন বা রিসেট করার সময় রিলে মুহূর্তের জন্যও ক্লিক/অন হবে না।
+* বেঞ্চে পরীক্ষা করে নিশ্চিত হবেন যে কোনো তার না খুলেই USB দিয়ে ফার্মওয়্যার ফ্ল্যাশ করা যায়।
 
-| Component | Typical / Peak Current (5V) |
+---
+
+## ৪. ভোল্টেজ ডিভাইডার ও 3.3V লজিক নিরাপত্তা (খুবই জরুরি)
+
+**ESP8266-এর সব GPIO পিন এবং `A0` সর্বোচ্চ `3.3V` নিতে পারে (`5V` টলারেন্ট নয়—সরাসরি `5V` দিলে পিন/বোর্ড নষ্ট হতে পারে)।**
+
+1. **MQ-5 গ্যাস সেন্সর (`AOUT` -> `A0`):**
+   * MQ-5 `5V`-এ চলে, তাই গ্যাস বাড়লে এর `AOUT` পিনে **`5V`** পর্যন্ত ভোল্টেজ উঠতে পারে।
+   * তাই একটি **রেজিস্টর ভোল্টেজ ডিভাইডার** ব্যবহার করুন:
+     ```text
+     MQ-5 AOUT ────[ R1 = 10 kOhm ]────┬────> NodeMCU A0
+                                      │
+                                [ R2 = 18 kOhm ] (অথবা 20 kOhm)
+                                      │
+                                     GND
+     ```
+     * হিসাব: `10 kOhm` + `18 kOhm` দিলে `5V` কমে সর্বোচ্চ `3.21V` হয় (একদম নিরাপদ)। (`10 kOhm` + `20 kOhm` দিলে `3.33V` হয়)।
+   * **NodeMCU `A0`-তে তার লাগানোর আগে অবশ্যই মাল্টিমিটার দিয়ে ডিভাইডারের আউটপুট মেপে নেবেন!**
+
+2. **Contactless Water Level Sensor (`OUT` -> `D7 / GPIO13`):**
+   * অনেক ওয়াটার লেভেল সেন্সর `5V`-এ চলে এবং পানি পেলে `5V` আউটপুট দেয়।
+   * সেন্সরের ডেটাশিট দেখুন এবং **প্রথমেই মাল্টিমিটার দিয়ে এর `OUT` পিনের ভোল্টেজ মাপুন**। যদি `5V` দেয়, তাহলে `D7`-এ দেওয়ার আগে উপরের মতো ভোল্টেজ ডিভাইডার (`10 kOhm` + `18 kOhm`) বা লজিক লেভেল শিফটার ব্যবহার করুন।
+   * পাশাপাশি সেন্সর পানি পেলে `HIGH` দেয় নাকি `LOW` দেয় তা দেখে প্রয়োজন হলে [config.h](../firmware/include/config.h)-এ `WATER_FULL_LEVEL` (`HIGH` / `LOW`) মিলিয়ে নেবেন।
+
+---
+
+## ৫. পাওয়ার বাজেট ও ক্যাপাসিটর (Power Budget)
+
+| কম্পোনেন্ট | সাধারণ / সর্বোচ্চ কারেন্ট (5V) |
 |---|---|
-| NodeMCU ESP8266 (WiFi TX bursts) | ~80 mA avg, ~250–300 mA peak |
-| MQ-5 Gas Sensor Heater | ~150–180 mA continuous |
-| 4-Channel 5V Relay Coils (all 4 energized) | ~4 x 75 mA = ~300 mA |
+| NodeMCU ESP8266 (WiFi TX-এর সময়) | গড় ~80 mA, সর্বোচ্চ ~250–300 mA |
+| MQ-5 গ্যাস সেন্সরের হিটার | একটানা ~150–180 mA |
+| ৪-চ্যানেল 5V রিলে কয়েল (৪টি একসাথে ON থাকলে) | ~4 × 75 mA = ~300 mA |
 | Active Buzzer + Water Sensor | ~40–60 mA |
-| **Total Peak** | **~850 mA** |
+| **সর্বোচ্চ মোট কারেন্ট** | **~850 mA** |
 
-- Use a **stable 5V DC power supply rated at minimum 1A (2A recommended)**. Do **not** power all 4 relay coils + MQ-5 heater from a weak PC USB port alone during full-load testing.
-- **Share a common GND** across the 5V PSU, NodeMCU `GND`, relay module `GND`, MQ-5 `GND`, water sensor `GND`, and buzzer `GND`.
-- Place a **470 uF to 1000 uF electrolytic capacitor** across `5V` and `GND` close to the NodeMCU `Vin` pin to absorb WiFi TX and relay switching current spikes.
+* কমপক্ষে **1A (সবচেয়ে ভালো হয় 2A) স্থায়ী 5V DC পাওয়ার সাপ্লাই** ব্যবহার করুন। সব রিলে + MQ-5 হিটার একসাথে চালাতে শুধু পিসির USB পোর্টের ওপর ভরসা করবেন না (কারেন্ট কম পড়লে বোর্ড রিসেট করতে পারে)।
+* সব মডিউলের **`GND` একসাথে (Common GND)** রাখুন।
+* WiFi সিগন্যাল ও রিলে সুইচিংয়ের ভোল্টেজ ড্রপ ঠেকাতে NodeMCU-এর `Vin` (`5V`) এবং `GND`-এর মাঝে কাছেই একটি **470 uF থেকে 1000 uF ইলেকট্রোলাইটিক ক্যাপাসিটর** লাগান (পোলারিটি `+` এবং `-` দেখে)।
 
-## 5. High-Voltage Safety Warning
+---
 
-- **Phase 1 bench testing MUST use LOW-VOLTAGE loads only** (e.g., LEDs with resistors or a 12V DC bulb).
-- **NEVER connect 110V/230V AC mains voltage to a breadboard or jumper wires.**
-- Real water pump motors have high inductive inrush current and **must be driven through an appropriately rated contactor**, never directly through a bare 10A hobby relay module.
+## ৬. হাই-ভোল্টেজ নিরাপত্তা সতর্কতা
+
+* **Phase 1 বেঞ্চ টেস্টে শুধু লো-ভোল্টেজ লোড ব্যবহার করুন** (যেমন: রেজিস্টরসহ LED বা ১২ ভোল্ট DC বাল্ব)।
+* **ব্রেডবোর্ড বা জাম্পার তারে কখনোই 110V/220V AC মেইন লাইন দেবেন না।**
+* আসল পানির পাম্প মোটরের স্টার্টিং কারেন্ট (inrush current) অনেক বেশি থাকে—তাই আসল মোটর কখনোই সরাসরি সাধারণ রিলে মডিউলে না চালিয়ে উপযুক্ত রেটিংয়ের **ম্যাগনেটিক কন্টাক্টর (Contactor)** দিয়ে চালাতে হবে।
