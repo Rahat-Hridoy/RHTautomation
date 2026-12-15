@@ -59,7 +59,7 @@ constexpr uint8_t GAS_AVG_WINDOW = 8;
 
 // Default ADC threshold (0..1023) for gas alarm; persisted in LittleFS once
 // changed via MQTT cfg.
-constexpr int GAS_THRESHOLD = 500;
+constexpr int GAS_THRESHOLD = 800;
 
 // Allowed runtime range for gas_threshold updates via MQTT cfg.
 constexpr int GAS_THRESHOLD_MIN = 100;
@@ -92,18 +92,23 @@ constexpr unsigned long TELEMETRY_INTERVAL_MS = 30000UL;
 // Serial one-line status summary interval (ms).
 constexpr unsigned long STATUS_LOG_INTERVAL_MS = 30000UL;
 
-// WiFi reconnect attempt interval (ms).
-constexpr unsigned long WIFI_RECONNECT_INTERVAL_MS = 10000UL;
+// WiFi reconnect fallback interval (ms) if auto-reconnect stalls.
+constexpr unsigned long WIFI_RECONNECT_INTERVAL_MS = 20000UL;
 
 // MQTT reconnect exponential backoff bounds (ms): starts at 5s, caps at 60s.
 constexpr unsigned long MQTT_RECONNECT_MIN_MS = 5000UL;
 constexpr unsigned long MQTT_RECONNECT_MAX_MS = 60000UL;
 
+// MQTT keepalive and TLS socket timeout (seconds).
+constexpr uint16_t MQTT_KEEPALIVE_S = 60;
+constexpr uint16_t MQTT_SOCKET_TIMEOUT_S = 15;
+
 // PubSubClient packet buffer size (bytes). Must fit state & event JSON payloads.
 constexpr uint16_t MQTT_BUFFER_SIZE = 512;
 
 // BearSSL RX/TX buffer sizes (bytes) to keep heap usage safe on ESP8266.
-constexpr uint16_t TLS_RX_BUF_SIZE = 1024;
+// 2048 RX avoids TLS record truncation on larger broker frames/session tickets.
+constexpr uint16_t TLS_RX_BUF_SIZE = 2048;
 constexpr uint16_t TLS_TX_BUF_SIZE = 1024;
 
 // TODO(PRODUCTION SECURITY): MQTT_TLS_INSECURE is enabled for Phase 1

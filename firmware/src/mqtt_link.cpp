@@ -37,6 +37,7 @@ unsigned long lastWifiAttemptMs = 0;
 unsigned long lastMqttAttemptMs = 0;
 unsigned long mqttBackoffMs = MQTT_RECONNECT_MIN_MS;
 bool wifiWasConnected = false;
+bool mqttWasConnected = false;
 
 void buildTopics() {
   snprintf(clientId, sizeof(clientId), "rht-%s", DEVICE_ID);
@@ -245,24 +246,46 @@ void maintainWifi(unsigned long nowMs) {
   if (nowMs - lastWifiAttemptMs >= WIFI_RECONNECT_INTERVAL_MS) {
     lastWifiAttemptMs = nowMs;
     LOG_INFO("Connecting to WiFi SSID=%s...", WIFI_SSID);
+    WiFi.disconnect(false);
     WiFi.begin(WIFI_SSID, WIFI_PASS);
   }
 }
 
 void maintainMqtt(unsigned long nowMs) {
   if (WiFi.status() != WL_CONNECTED) {
+    if (mqttWasConnected) {
+      mqttWasConnected = false;
+      mqtt.disconnect();
+      tlsClient.stop();
+    }
     return;
   }
 
   if (mqtt.connected()) {
     mqtt.loop();
+    if (!mqtt.connected()) {
+      mqttWasConnected = false;
+      LOG_WARN("MQTT connection lost (rc=%d); closing TLS socket", mqtt.state());
+      tlsClient.stop();
+      lastMqttAttemptMs = nowMs;
+    }
     return;
+  }
+
+  if (mqttWasConnected) {
+    mqttWasConnected = false;
+    LOG_WARN("MQTT disconnected (rc=%d); closing TLS socket", mqtt.state());
+    tlsClient.stop();
+    lastMqttAttemptMs = nowMs;
   }
 
   if (lastMqttAttemptMs != 0 && (nowMs - lastMqttAttemptMs < mqttBackoffMs)) {
     return;
   }
   lastMqttAttemptMs = nowMs;
+
+  // Ensure any stale BearSSL session state is cleared before a fresh connect.
+  tlsClient.stop();
 
   LOG_INFO("Connecting to MQTT %s:%u as %s...", MQTT_HOST, MQTT_PORT, clientId);
   // LWT: broker publishes "offline" (retained, QoS 1) if device drops ungracefully.
@@ -277,6 +300,7 @@ void maintainMqtt(unsigned long nowMs) {
 
   if (ok) {
     LOG_INFO("MQTT connected!");
+    mqttWasConnected = true;
     mqttBackoffMs = MQTT_RECONNECT_MIN_MS;
 
     // Publish retained "online" immediately after connecting
@@ -301,11 +325,14 @@ void mqttLinkInit() {
   buildTopics();
 
   WiFi.mode(WIFI_STA);
+  // Disable WiFi modem sleep so TLS keepalive/PINGRESP packets are not dropped.
+  WiFi.setSleepMode(WIFI_NONE_SLEEP);
   WiFi.setAutoReconnect(true);
   WiFi.persistent(false);
 
-  // Reduce BearSSL buffers so TLS fits comfortably in ESP8266 heap.
+  // Size BearSSL buffers safely while fitting comfortably in ESP8266 heap.
   tlsClient.setBufferSizes(TLS_RX_BUF_SIZE, TLS_TX_BUF_SIZE);
+  tlsClient.setTimeout(MQTT_SOCKET_TIMEOUT_S * 1000UL);
   if (MQTT_TLS_INSECURE) {
     // TODO(PRODUCTION): Replace setInsecure() with CA cert validation + NTP!
     tlsClient.setInsecure();
@@ -315,7 +342,8 @@ void mqttLinkInit() {
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
   mqtt.setBufferSize(MQTT_BUFFER_SIZE);
-  mqtt.setKeepAlive(30);
+  mqtt.setKeepAlive(MQTT_KEEPALIVE_S);
+  mqtt.setSocketTimeout(MQTT_SOCKET_TIMEOUT_S);
 
   lastWifiAttemptMs = millis() - WIFI_RECONNECT_INTERVAL_MS;
   maintainWifi(millis());

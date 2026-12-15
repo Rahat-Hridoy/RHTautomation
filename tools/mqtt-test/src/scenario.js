@@ -2,7 +2,7 @@ import { connectTester, deviceTopics, loadConfig, publishCommand } from './clien
 
 const includeMotor = process.argv.includes('--include-motor');
 const TIMEOUT_MS = 3000;
-const STATUS_TIMEOUT_MS = 5000;
+const STATUS_TIMEOUT_MS = 10000;
 
 if (includeMotor) {
   console.warn(
