@@ -1,16 +1,15 @@
 # RHT Automation — Project Roadmap
 
-## Phase 1: Device Firmware Bring-up & Test Tooling — **IN PROGRESS**
+## Phase 1: Device Firmware Bring-up & Test Tooling — **DONE (Bring-up Verified)**
 - ESP8266 NodeMCU firmware (PlatformIO / Arduino) with local safety logic (motor guard, MQ-5 gas alarm + buzzer mute + LittleFS threshold persistence).
-- HiveMQ Cloud TLS MQTT contract (`cmd`, `cfg`, `state`, `telemetry`, `event`, `status` LWT).
-- Node.js CLI test suite (`tools/mqtt-test`) and full bench verification (`docs/TEST_PLAN.md`).
-- *Gate:* Phase 1 must pass its full bench test plan before Phase 2 starts.
+- TLS MQTT contract (`cmd`, `cfg`, `state`, `telemetry`, `event`, `status` LWT) running live on EMQX Cloud (`8883`).
+- Node.js CLI test suite (`tools/mqtt-test`) and documentation (`docs/PINOUT.md`, `docs/MQTT_CONTRACT.md`, `docs/TEST_PLAN.md`).
 
 ---
 
-## Phase 2: Backend & Database — **NOT STARTED**
-- Supabase Postgres schema + Row-Level Security (RLS) + Auth + Realtime.
-- NestJS backend: MQTT bridge to HiveMQ Cloud, device claiming with product key, REST/command API, and push notification dispatch.
+## Phase 2: Backend & Database — **IN PROGRESS**
+- Supabase Postgres schema (`devices`, `device_states`, `device_channels`, `device_telemetry`, `device_events`, `push_tokens`) + Row-Level Security (RLS) + Realtime (`supabase/migrations/`).
+- NestJS backend (`backend/`): MQTT bridge, device claim with SHA-256 product key verification, REST command/config API, and Expo push notifications.
 
 ## Phase 3: Mobile Application — **NOT STARTED**
 - React Native (Expo) mobile app with real-time device status, relay controls, emergency gas alerts, and EAS Build APK distribution.

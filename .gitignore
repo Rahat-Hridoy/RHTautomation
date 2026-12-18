@@ -2,16 +2,21 @@
 firmware/include/secrets.h
 **/secrets.h
 tools/mqtt-test/.env
+backend/.env
+**/.env
 .env
 .env.*
 !.env.example
+!**/.env.example
 
 # PlatformIO build artifacts
 firmware/.pio/
 .pio/
 
-# Node.js dependencies
+# Node.js dependencies & build output
 tools/mqtt-test/node_modules/
+backend/node_modules/
+backend/dist/
 node_modules/
 
 # Logs and OS/editor files
